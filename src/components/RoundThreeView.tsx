@@ -19,7 +19,28 @@ interface RoundThreeViewProps {
 const STOP_WORDS = new Set(["the","a","an","and","or","to","of","for","in","on","at","is","are","be","with","it","this","that","we","you","i","our","your","they","them","will","would","can","could","should","please","client","reply","need","want","also","from","as","by","after","before","not","no","yes","do","does","did","have","has","had","customer","customers","buyer","buyers","user","users"]);
 
 function terms(value: string): Set<string> {
-  return new Set(value.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter((word) => !STOP_WORDS.has(word)) ?? []);
+  const aliases: Record<string, string> = {
+    register: "account",
+    registering: "account",
+    registration: "account",
+    signup: "account",
+    sign: "account",
+    signing: "account",
+    login: "account",
+    logging: "account",
+    profile: "account",
+    profiles: "account",
+    buy: "purchase",
+    buying: "purchase",
+    bought: "purchase",
+    purchasing: "purchase",
+    order: "purchase",
+    ordering: "purchase",
+  };
+  const words = value.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+  return new Set(words
+    .filter((word) => !STOP_WORDS.has(word))
+    .map((word) => aliases[word] ?? (word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word)));
 }
 
 function overlapScore(a: string, b: string): number {
@@ -125,7 +146,7 @@ export function RoundThreeView({ session, onResolveFork, onAnswerMissing, onReop
 
   const impactCandidates = useMemo(() => {
     if (!impactChecked || !impactMessage.trim()) return [];
-    const contradictionCue = /\b(actually|instead|rather than|no longer|not anymore|don't|do not|doesn't|does not|remove|drop|cancel|change|replace|stop|never|must not|should not|won't|will not)\b/i.test(impactMessage);
+    const contradictionCue = /\b(actually|instead|rather than|no longer|not anymore|don't|do not|doesn't|does not|remove|drop|cancel|change|replace|stop|never|must not|should not|must|require|requires|required|mandatory|compulsory|won't|will not)\b/i.test(impactMessage);
     if (!contradictionCue) return [];
     const confirmedForks = session.forks.filter((fork) => fork.status === "resolved");
     const confirmedMissing = session.missingItems.filter((item) => item.status === "answered" && item.clientReply);
@@ -172,7 +193,7 @@ export function RoundThreeView({ session, onResolveFork, onAnswerMissing, onReop
   }
 
   const activeTargets = targets.filter((target) => target.score >= 2);
-  const hasContradictionCue = /\b(actually|instead|rather than|no longer|not anymore|don't|do not|doesn't|does not|remove|drop|cancel|change|replace|stop|never|must not|should not|won't|will not)\b/i.test(impactMessage);
+  const hasContradictionCue = /\b(actually|instead|rather than|no longer|not anymore|don't|do not|doesn't|does not|remove|drop|cancel|change|replace|stop|never|must not|should not|must|require|requires|required|mandatory|compulsory|won't|will not)\b/i.test(impactMessage);
 
   return (
     <div className="space-y-8">
