@@ -315,6 +315,11 @@ describe("Missing Essentials & Retest / History / Brief End-to-End", () => {
     expect(frk01.clientReply).toBe("guest checkout is fine");
     expect(frk01.readings.find((r) => r.id === "A")!.status).toBe("rejected");
 
+    // A resolved fork replaces its linked claim in the confirmed brief; it must not duplicate it.
+    const resolvedMarkdown = renderBriefMarkdown(afterReply);
+    expect(resolvedMarkdown).toContain("**FRK-01** Account at checkout");
+    expect(resolvedMarkdown).not.toContain("**CLM-03**");
+
     // Follow-up fork "How a guest tracks an order" opened automatically in sample flow
     expect(diff.newForkIds).toContain("FRK-03");
     expect(afterReply.forks.some((f) => f.id === "FRK-03")).toBe(true);
@@ -332,6 +337,13 @@ describe("Missing Essentials & Retest / History / Brief End-to-End", () => {
     expect(reopened.forks.find((f) => f.id === "FRK-01")!.status).toBe("reopened");
     expect(reopened.history.length).toBe(historyBeforeReopen + 1);
     expect(reopened.decisions.length).toBe(afterReply.decisions.length + 1);
+    const reopenedClaim = reopened.claims.find((claim) => claim.id === "CLM-03")!;
+    expect(reopenedClaim.classification).toBe("unclear");
+    expect(reopenedClaim.confirmationSource).toBeNull();
+    expect(reopenedClaim.description).toContain("unclear whether accounts are mandatory or optional");
+    const reopenedMarkdown = renderBriefMarkdown(reopened);
+    expect(reopenedMarkdown).toContain("**CLM-03**");
+    expect(reopenedMarkdown).toContain("**FRK-01: Account at checkout**");
 
     // Missing essential answer flows into confirmed deliverables
     const withDeadline = applyMissingItemUpdate(afterReply, {
