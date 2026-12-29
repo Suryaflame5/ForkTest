@@ -262,6 +262,7 @@ export function applyForkDecision(
     if (c.id !== fork.linkedClaimId) return c;
     return {
       ...c,
+      preDecisionDescription: c.preDecisionDescription ?? c.description,
       classification: "confirmed" as const,
       confirmationSource: "client_confirmed" as const,
       description: selectedReading
@@ -567,8 +568,11 @@ export function reopenForkDecision(
     if (c.id !== fork.linkedClaimId) return c;
     return {
       ...c,
+      description: c.preDecisionDescription ?? c.description,
+      preDecisionDescription: null,
       classification: "unclear" as const,
       confirmationSource: null,
+      humanNote: null,
       updatedAt: now,
     };
   });
