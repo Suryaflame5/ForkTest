@@ -151,6 +151,7 @@ async function generateValidatedJson<T>(params: {
           config: {
             systemInstruction: params.systemInstruction,
             responseMimeType: "application/json",
+            responseJsonSchema: z.toJSONSchema(params.schema),
             abortSignal: controller.signal,
           },
         });
@@ -192,6 +193,11 @@ async function generateValidatedJson<T>(params: {
         .slice(0, 3)
         .map((i) => `${i.path.join(".")}: ${i.message}`)
         .join("; ");
+      console.warn("[ForkTest] Gemini output failed schema validation", {
+        operation: params.operationName,
+        attempt: attempt + 1,
+        issues: lastErrorDetail,
+      });
     } catch (parseErr) {
       lastErrorDetail =
         parseErr instanceof Error ? parseErr.message : "Invalid JSON syntax";
