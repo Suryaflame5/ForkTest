@@ -190,7 +190,7 @@ export function RoundThreeView({ session, onResolveFork, onAnswerMissing, onReop
     }
   }
 
-  const activeTargets = targets.filter((target) => target.score >= 2);
+  const activeTargets = targets.filter((target) => target.score >= 3);
   const hasContradictionCue = /\b(actually|instead|rather than|no longer|not anymore|don't|do not|doesn't|does not|remove|drop|cancel|change|replace|stop|never|must not|should not|must|require|requires|required|mandatory|compulsory|won't|will not)\b/i.test(impactMessage);
 
   return (
