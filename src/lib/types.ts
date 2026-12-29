@@ -63,6 +63,7 @@ export interface RequirementClaim {
   origin: "request" | "checklist" | "retest_followup" | "human";
   linkedForkId: string | null;
   editedFrom: string | null;
+  preDecisionDescription?: string | null;
   humanNote: string | null;
   createdAt: string;
   updatedAt: string;
