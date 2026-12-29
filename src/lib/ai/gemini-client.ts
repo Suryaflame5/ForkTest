@@ -136,6 +136,7 @@ async function generateValidatedJson<T>(params: {
           config: {
             systemInstruction: params.systemInstruction,
             responseMimeType: "application/json",
+            abortSignal: controller.signal,
           },
         });
         rawText = response.text ?? "";
@@ -143,7 +144,14 @@ async function generateValidatedJson<T>(params: {
         clearTimeout(timeoutId);
       }
     } catch (err) {
-      throw mapUpstreamError(err);
+      const mapped = mapUpstreamError(err);
+      console.error("[ForkTest] Gemini operation failed", {
+        operation: params.operationName,
+        code: mapped.code,
+        status: mapped.status,
+        detail: mapped.detail?.slice(0, 260),
+      });
+      throw mapped;
     }
 
     try {
