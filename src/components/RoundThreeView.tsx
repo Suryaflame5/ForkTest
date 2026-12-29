@@ -109,7 +109,7 @@ export function RoundThreeView({ session, onResolveFork, onAnswerMissing, onReop
         id: fork.id,
         label: fork.title,
         detail: fork.clientQuestion,
-        score: overlapScore(clientReply, `${fork.title} ${fork.sourcePhrase} ${fork.clientQuestion} ${fork.readings.map((r) => `${r.label} ${r.summary}`).join(" ")}`),
+        score: overlapScore(clientReply, `${fork.title} ${fork.origin === "retest_followup" ? "" : fork.sourcePhrase} ${fork.readings.map((r) => `${r.label} ${r.summary}`).join(" ")}`),
         fork,
       })),
       ...openMissing.map((item) => ({
@@ -117,7 +117,7 @@ export function RoundThreeView({ session, onResolveFork, onAnswerMissing, onReop
         id: item.id,
         label: item.label,
         detail: item.suggestedQuestion,
-        score: overlapScore(clientReply, `${item.label} ${item.description} ${item.suggestedQuestion}`),
+        score: overlapScore(clientReply, `${item.label} ${item.description}`),
         item,
       })),
     ].sort((a, b) => b.score - a.score);
