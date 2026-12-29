@@ -34,8 +34,6 @@ function terms(value: string): Set<string> {
     buying: "purchase",
     bought: "purchase",
     purchasing: "purchase",
-    order: "purchase",
-    ordering: "purchase",
   };
   const words = value.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
   return new Set(words
