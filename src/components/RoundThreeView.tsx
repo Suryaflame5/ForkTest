@@ -52,27 +52,32 @@ function acceptanceMarkdown(session: AnalysisSession): string {
   let count = 0;
   for (const fork of session.forks.filter((item) => item.status === "resolved")) {
     const selected = selectedReading(fork);
-    if (!selected) continue;
-    for (const scenario of fork.scenarios) {
-      const expected = scenario.expectedByReading[selected.id];
-      if (!expected) continue;
-      count++;
-      lines.push(`## ${count}. ${fork.title}`);
-      lines.push(`- **Given** ${scenario.situation}`);
-      lines.push(`- **When** the system follows the approved decision “${selected.label}”`);
-      lines.push(`- **Then** ${expected}`);
-      lines.push("");
-    }
-    if (fork.scenarios.length === 0) {
-      const expected = selected.dimensions.acceptance_check;
-      if (expected) {
+    if (selected) {
+      const scenarios = fork.scenarios.filter((scenario) => scenario.expectedByReading[selected.id]);
+      if (scenarios.length > 0) {
+        for (const scenario of scenarios) {
+          count++;
+          lines.push(`## ${count}. ${fork.title}`);
+          lines.push(`- **Given** ${scenario.situation}`);
+          lines.push(`- **When** the system follows the approved decision “${selected.label}”`);
+          lines.push(`- **Then** ${scenario.expectedByReading[selected.id]}`);
+          lines.push("");
+        }
+      } else if (selected.dimensions.acceptance_check) {
         count++;
         lines.push(`## ${count}. ${fork.title}`);
         lines.push("- **Given** the original client requirement");
         lines.push(`- **When** the system implements “${selected.label}”`);
-        lines.push(`- **Then** ${expected}`);
+        lines.push(`- **Then** ${selected.dimensions.acceptance_check}`);
         lines.push("");
       }
+    } else if (fork.customAnswerText?.trim()) {
+      count++;
+      lines.push(`## ${count}. ${fork.title}`);
+      lines.push("- **Given** the original client requirement and the recorded client clarification");
+      lines.push("- **When** the relevant workflow is exercised");
+      lines.push(`- **Then** the system follows this approved decision: ${fork.customAnswerText}`);
+      lines.push("");
     }
   }
   for (const item of session.missingItems.filter((entry) => entry.status === "answered" && entry.clientReply)) {
