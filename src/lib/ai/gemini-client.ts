@@ -89,6 +89,21 @@ function mapUpstreamError(err: unknown): GeminiPipelineError {
     });
   }
 
+  if (
+    lower.includes('"code":503') ||
+    lower.includes("service unavailable") ||
+    lower.includes("currently experiencing high demand")
+  ) {
+    return new GeminiPipelineError({
+      code: "UPSTREAM_ERROR",
+      message:
+        "Gemini is temporarily overloaded. The request will be retried once automatically.",
+      status: 503,
+      retryable: true,
+      detail: msg.slice(0, 260),
+    });
+  }
+
   if (lower.includes("timeout") || lower.includes("aborted")) {
     return new GeminiPipelineError({
       code: "UPSTREAM_ERROR",
@@ -126,11 +141,11 @@ async function generateValidatedJson<T>(params: {
         : `${params.userPrompt}\n\nIMPORTANT: Your previous response failed strict JSON schema validation (${lastErrorDetail}). Return ONLY valid JSON matching the exact schema requested, with no markdown fences or extra commentary.`;
 
     let rawText = "";
-    try {
+    const callGemini = async () => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
       try {
-        const response = await ai.models.generateContent({
+        return await ai.models.generateContent({
           model,
           contents: promptWithRepair,
           config: {
@@ -139,10 +154,23 @@ async function generateValidatedJson<T>(params: {
             abortSignal: controller.signal,
           },
         });
-        rawText = response.text ?? "";
       } finally {
         clearTimeout(timeoutId);
       }
+    };
+
+    try {
+      let response;
+      try {
+        response = await callGemini();
+      } catch (firstError) {
+        const firstMapped = mapUpstreamError(firstError);
+        if (firstMapped.status !== 503) throw firstMapped;
+        // Google reports 503/high-demand responses as temporary; retry this stage once.
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        response = await callGemini();
+      }
+      rawText = response.text ?? "";
     } catch (err) {
       const mapped = mapUpstreamError(err);
       console.error("[ForkTest] Gemini operation failed", {
