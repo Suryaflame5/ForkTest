@@ -6,6 +6,7 @@ import {
   GitFork,
   History,
   LayoutList,
+  MessageSquareText,
   Plus,
 } from "lucide-react";
 import {
@@ -33,8 +34,9 @@ import { BriefEditorView } from "./BriefEditorView";
 import { DecisionReviewView } from "./DecisionReviewView";
 import { ForkEngineView } from "./ForkEngineView";
 import { RequestIntake } from "./RequestIntake";
+import { RoundThreeView } from "./RoundThreeView";
 
-type WorkspaceTab = "analysis" | "forks" | "decisions" | "brief";
+type WorkspaceTab = "analysis" | "forks" | "decisions" | "brief" | "round3";
 
 export function ForkTestWorkspace() {
   const [session, setSession] = useState<AnalysisSession | null>(null);
@@ -206,6 +208,37 @@ export function ForkTestWorkspace() {
   }) {
     if (!session) return;
     const next = applyMissingItemUpdate(session, params);
+    setSession(next);
+    await persistSession(next);
+  }
+
+  async function handleRoundThreeResolve(
+    forkId: string,
+    readingId: string | null,
+    customAnswer: string | undefined,
+    reply: string
+  ) {
+    if (!session) return;
+    const { session: next } = applyForkDecision(session, {
+      forkId,
+      selectedReadingId: readingId,
+      customAnswerText: customAnswer,
+      clientReply: reply,
+    });
+    setSession(next);
+    await persistSession(next);
+  }
+
+  async function handleRoundThreeAnswerMissing(itemId: string, reply: string) {
+    if (!session) return;
+    const next = applyMissingItemUpdate(session, { itemId, action: "answer", clientReply: reply });
+    setSession(next);
+    await persistSession(next);
+  }
+
+  async function handleRoundThreeReopenMissing(itemId: string) {
+    if (!session) return;
+    const next = applyMissingItemUpdate(session, { itemId, action: "reopen" });
     setSession(next);
     await persistSession(next);
   }
@@ -490,6 +523,13 @@ export function ForkTestWorkspace() {
                   badge: null,
                   accentBadge: false,
                 },
+                {
+                  id: "round3" as const,
+                  label: "Round 3",
+                  icon: MessageSquareText,
+                  badge: "Resolve · Impact · Tests",
+                  accentBadge: false,
+                },
               ].map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
@@ -562,6 +602,16 @@ export function ForkTestWorkspace() {
               <BriefEditorView
                 session={session}
                 onUpdateBrief={handleUpdateBrief}
+              />
+            )}
+
+            {activeTab === "round3" && (
+              <RoundThreeView
+                session={session}
+                onResolveFork={handleRoundThreeResolve}
+                onAnswerMissing={handleRoundThreeAnswerMissing}
+                onReopenFork={handleReopenFork}
+                onReopenMissing={handleRoundThreeReopenMissing}
               />
             )}
           </div>
