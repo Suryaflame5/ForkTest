@@ -2,7 +2,7 @@
 
 > **Don't just read the brief. Test its meaning.**
 
-ForkTest is a requirements review instrument built by **Team NovyraX** (led by P. Suryanarayanan) for **CodePulse Hackathon 2026 · Round 2**.
+ForkTest is a requirements review instrument built by **Team NovyraX** (led by P. Suryanarayanan) for **CodePulse Hackathon 2026 · Round 3**.
 
 Rather than summarizing a vague client message into confident-sounding guesses, ForkTest isolates the consequential ambiguities inside the text, generates competing interpretations with concrete test situations, compares what each reading changes across five implementation dimensions, ranks clarification questions using a visible formula, and requires human confirmation before anything becomes a confirmed requirement.
 
@@ -145,12 +145,15 @@ npm run build       # Production Next.js build
 
 ---
 
-## Round 3 Roadmap (Not Implemented in Round 2)
+## Round 3 · Implemented
 
-Preserved from the Round 1 proposal:
-1. **Reply-to-resolve** — paste a free-text client reply; ForkTest suggests matching decisions for human approval (nothing auto-confirms).
-2. **Change-impact check** — compare a later client message against confirmed decisions and reopen contradicted decisions with both quotes.
-3. **Acceptance scenarios** — convert confirmed forks into Given / When / Then checks.
+1. **Reply-to-resolve** — paste a free-text client reply; ForkTest ranks likely open decisions using conservative keyword overlap. The reviewer chooses a reading or records a custom answer and explicitly approves each match. Nothing is auto-confirmed.
+2. **Change-impact check** — compare a later client message with approved decisions. An explicit change/negation cue and a topic match are required. Previous and new evidence are shown; a decision is reopened only after reviewer action.
+3. **Acceptance scenarios** — generate Given / When / Then checks from resolved forks and answered missing items. Unresolved assumptions are excluded. Custom answers receive a generic scenario that must be reviewed.
+
+**Important limitation:** Round 3 matching is deterministic and conservative, not semantic reasoning. It can miss implicit contradictions and may still surface false positives. Match scores are visible and human review remains mandatory.
+
+A GitHub Actions quality workflow now runs lint, TypeScript, Vitest, and a production build on pushes and pull requests. Its build uses a placeholder Gemini key and does not call Gemini.
 
 ---
 
