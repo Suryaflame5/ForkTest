@@ -343,7 +343,7 @@ describe("Missing Essentials & Retest / History / Brief End-to-End", () => {
     expect(reopenedClaim.description).toContain("unclear whether accounts are mandatory or optional");
     const reopenedMarkdown = renderBriefMarkdown(reopened);
     expect(reopenedMarkdown).toContain("**CLM-03**");
-    expect(reopenedMarkdown).toContain("**FRK-01: Account at checkout**");
+    expect(reopenedMarkdown).toContain("### FRK-01: Account at checkout");
 
     // Missing essential answer flows into confirmed deliverables
     const withDeadline = applyMissingItemUpdate(afterReply, {
