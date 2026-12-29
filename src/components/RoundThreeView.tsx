@@ -16,7 +16,7 @@ interface RoundThreeViewProps {
   onReopenMissing: (itemId: string) => void;
 }
 
-const STOP_WORDS = new Set(["the","a","an","and","or","to","of","for","in","on","at","is","are","be","with","it","this","that","we","you","i","our","your","they","them","will","would","can","could","should","please","client","reply","need","want","also","from","as","by","after","before","not","no","yes","do","does","did","have","has","had"]);
+const STOP_WORDS = new Set(["the","a","an","and","or","to","of","for","in","on","at","is","are","be","with","it","this","that","we","you","i","our","your","they","them","will","would","can","could","should","please","client","reply","need","want","also","from","as","by","after","before","not","no","yes","do","does","did","have","has","had","customer","customers","buyer","buyers","user","users"]);
 
 function terms(value: string): Set<string> {
   return new Set(value.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter((word) => !STOP_WORDS.has(word)) ?? []);
@@ -134,7 +134,7 @@ export function RoundThreeView({ session, onResolveFork, onAnswerMissing, onReop
       const score = overlapScore(impactMessage, oldDecision);
       return { kind: "missing" as const, id: item.id, label: item.label, oldDecision, oldEvidence: item.clientReply || oldDecision, score, item };
     });
-    return [...forkMatches, ...missingMatches].filter((match) => match.score >= 1).sort((a, b) => b.score - a.score);
+    return [...forkMatches, ...missingMatches].filter((match) => match.score >= 2).sort((a, b) => b.score - a.score);
   }, [session, impactMessage, impactChecked]);
 
   const acceptanceText = useMemo(() => acceptanceMarkdown(session), [session]);
@@ -166,7 +166,7 @@ export function RoundThreeView({ session, onResolveFork, onAnswerMissing, onReop
     }
   }
 
-  const activeTargets = targets.filter((target) => target.score > 0);
+  const activeTargets = targets.filter((target) => target.score >= 2);
   const hasContradictionCue = /\b(actually|instead|rather than|no longer|not anymore|don't|do not|doesn't|does not|remove|drop|cancel|change|replace|stop|never|must not|should not|won't|will not)\b/i.test(impactMessage);
 
   return (
