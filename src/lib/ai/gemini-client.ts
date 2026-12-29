@@ -38,6 +38,97 @@ export const PROMPT_VERSION = "forktest-r2-v1";
 const MAX_MALFORMED_RETRIES = 1; // Matches Round 1 proposal: "Invalid JSON is retried once."
 const REQUEST_TIMEOUT_MS = 25000;
 
+// Keep the fork response contract intentionally compact. The full Zod-derived
+// schema exceeds Gemini's serving constraint-state limit for this nested output.
+const FORK_GENERATION_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    forks: {
+      type: "array",
+      maxItems: 3,
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          title: { type: "string" },
+          sourcePhrase: { type: "string" },
+          linkedClaimQuote: { type: "string" },
+          kind: { type: "string", enum: ["unclear", "missing"] },
+          dependsOnForkIds: { type: "array", items: { type: "string" } },
+          readings: {
+            type: "array",
+            minItems: 2,
+            maxItems: 2,
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                label: { type: "string" },
+                summary: { type: "string" },
+                assumption: { type: "string" },
+                isDiscarded: { type: "boolean" },
+                discardReason: {
+                  anyOf: [{ type: "string" }, { type: "null" }],
+                },
+                dimensions: {
+                  type: "object",
+                  properties: {
+                    screens_and_flow: { type: "string" },
+                    data_stored: { type: "string" },
+                    actors_and_permissions: { type: "string" },
+                    system_behaviour: { type: "string" },
+                    acceptance_check: { type: "string" },
+                  },
+                  required: [
+                    "screens_and_flow",
+                    "data_stored",
+                    "actors_and_permissions",
+                    "system_behaviour",
+                    "acceptance_check",
+                  ],
+                },
+              },
+              required: [
+                "id",
+                "label",
+                "summary",
+                "assumption",
+                "dimensions",
+              ],
+            },
+          },
+          scenarios: {
+            type: "array",
+            minItems: 1,
+            maxItems: 1,
+            items: {
+              type: "object",
+              properties: {
+                situation: { type: "string" },
+                expectedByReading: {
+                  type: "object",
+                  additionalProperties: { type: "string" },
+                },
+              },
+              required: ["situation", "expectedByReading"],
+            },
+          },
+          clientQuestion: { type: "string" },
+        },
+        required: [
+          "id",
+          "title",
+          "sourcePhrase",
+          "readings",
+          "scenarios",
+          "clientQuestion",
+        ],
+      },
+    },
+  },
+  required: ["forks"],
+};
+
 export function isGeminiConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY?.trim());
 }
@@ -151,7 +242,10 @@ async function generateValidatedJson<T>(params: {
           config: {
             systemInstruction: params.systemInstruction,
             responseMimeType: "application/json",
-            responseJsonSchema: z.toJSONSchema(params.schema),
+            responseJsonSchema:
+              params.operationName === "interpretation fork generation"
+                ? FORK_GENERATION_JSON_SCHEMA
+                : z.toJSONSchema(params.schema),
             abortSignal: controller.signal,
           },
         });
@@ -280,11 +374,12 @@ export async function runForkGenerationOperation(
     operationName: "interpretation fork generation",
     schema: AIForkGenerationResponseSchema,
     systemInstruction: `You are ForkTest's Interpretation Fork Engine.
-For each consequential ambiguity, generate 2 or 3 genuinely DIFFERENT plausible readings (plus optionally 1 discarded reading marked isDiscarded:true if it contradicts the client's words).
+For each consequential ambiguity, generate exactly 2 genuinely DIFFERENT plausible readings. Generate at most 3 forks and exactly 1 scenario per fork. Do not add discarded readings.
 CRITICAL RULES:
 - Do NOT write paraphrases. Two readings MUST lead to different screens, data, actors, behaviour, or acceptance checks.
 - sourcePhrase MUST be a VERBATIM substring from the original client request.
-- Every reading fills all 5 comparison dimensions concisely:
+- Keep every field concise (one short sentence; each dimension <=120 characters).
+- Every reading fills all 5 comparison dimensions:
   screens_and_flow, data_stored, actors_and_permissions, system_behaviour, acceptance_check.
 - Each fork must include 1–2 concrete test situations with expectedByReading keyed by reading id ("A", "B", "C").
 - Up to 5 forks maximum. Use ids "FRK-01", "FRK-02", etc.
