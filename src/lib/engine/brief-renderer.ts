@@ -138,6 +138,7 @@ export function renderBriefMarkdown(session: AnalysisSession): string {
     (f) => f.status === "open" || f.status === "reopened"
   );
   const resolvedForks = sortedForks.filter((f) => f.status === "resolved");
+  const resolvedForkIds = new Set(resolvedForks.map((fork) => fork.id));
   const missingOpen = session.missingItems.filter(
     (m) => m.status === "missing" || m.status === "needs_check"
   );
@@ -194,7 +195,10 @@ export function renderBriefMarkdown(session: AnalysisSession): string {
   ) {
     lines.push("_No requirements have been confirmed yet._");
   } else {
-    for (const c of confirmedClaims) {
+    // A linked claim is represented by its resolved fork below; render it once.
+    for (const c of confirmedClaims.filter(
+      (claim) => !claim.linkedForkId || !resolvedForkIds.has(claim.linkedForkId)
+    )) {
       const tag =
         c.confirmationSource === "client_confirmed"
           ? "Client-confirmed"
